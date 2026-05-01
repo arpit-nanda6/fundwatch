@@ -1,0 +1,1007 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+<meta charset="UTF-8"/>
+<meta name="viewport" content="width=device-width, initial-scale=1.0"/>
+<title>FundWatch — Mutual Fund Portfolio Tracker</title>
+<link rel="preconnect" href="https://fonts.googleapis.com"/>
+<link href="https://fonts.googleapis.com/css2?family=Syne:wght@600;700;800&family=DM+Mono:ital,wght@0,400;0,500;1,400&family=Outfit:wght@300;400;500;600;700&display=swap" rel="stylesheet"/>
+<style>
+  :root {
+    --bg:       #08090D;
+    --surf:     #0F1117;
+    --card:     #141720;
+    --card2:    #191D27;
+    --border:   #1F2535;
+    --borderL:  #2A3245;
+    --accent:   #4F8EF7;
+    --accentD:  #1D3A6E;
+    --green:    #22C55E;
+    --red:      #F2524A;
+    --amber:    #F59E0B;
+    --purple:   #A78BFA;
+    --text:     #E8EDF5;
+    --textS:    #8B97B0;
+    --textD:    #4E5A72;
+    --radius:   12px;
+    --shadow:   0 4px 24px #00000060;
+  }
+  *, *::before, *::after { box-sizing: border-box; margin: 0; padding: 0; }
+  html { scroll-behavior: smooth; }
+  body {
+    background: var(--bg);
+    color: var(--text);
+    font-family: 'Outfit', sans-serif;
+    font-size: 14px;
+    min-height: 100vh;
+    overflow-x: hidden;
+  }
+  /* ── Scrollbar ── */
+  ::-webkit-scrollbar { width: 5px; height: 5px; }
+  ::-webkit-scrollbar-track { background: var(--surf); }
+  ::-webkit-scrollbar-thumb { background: var(--border); border-radius: 3px; }
+
+  /* ── Layout ── */
+  .shell { display: flex; flex-direction: column; min-height: 100vh; }
+
+  /* ── Topbar ── */
+  .topbar {
+    background: var(--surf);
+    border-bottom: 1px solid var(--border);
+    display: flex; align-items: center; justify-content: space-between;
+    padding: 0 28px; height: 58px; position: sticky; top: 0; z-index: 200;
+  }
+  .logo { display: flex; align-items: center; gap: 10px; text-decoration: none; }
+  .logo-icon {
+    width: 34px; height: 34px; border-radius: 9px;
+    background: linear-gradient(135deg,#4F8EF7,#A78BFA);
+    display: flex; align-items: center; justify-content: center;
+    font-size: 18px; flex-shrink: 0;
+  }
+  .logo-text { font-family: 'Syne', sans-serif; font-size: 17px; font-weight: 800; color: var(--text); letter-spacing: -0.5px; }
+  .logo-sub { font-size: 9px; color: var(--textD); letter-spacing: 1.5px; text-transform: uppercase; }
+  .topbar-right { display: flex; align-items: center; gap: 12px; }
+  .live-dot { width: 7px; height: 7px; background: var(--green); border-radius: 50%; animation: pulse 2s infinite; }
+  @keyframes pulse { 0%,100%{opacity:1;transform:scale(1)} 50%{opacity:.5;transform:scale(1.3)} }
+  .timestamp { font-size: 11px; color: var(--textD); }
+  .btn {
+    background: var(--accentD); border: 1px solid var(--accent);
+    color: var(--accent); border-radius: 8px; padding: 7px 16px;
+    font-size: 12px; font-weight: 700; cursor: pointer; font-family: 'Outfit', sans-serif;
+    transition: all .15s; display: flex; align-items: center; gap: 6px;
+  }
+  .btn:hover { background: var(--accent); color: #fff; }
+  .btn-primary { background: var(--accent); color: #fff; border-color: var(--accent); }
+  .btn-primary:hover { background: #3a7de0; }
+  .btn-danger { background: #3D1515; border-color: var(--red); color: var(--red); }
+  .btn-danger:hover { background: var(--red); color: #fff; }
+
+  /* ── Nav tabs ── */
+  .navtabs {
+    background: var(--surf); border-bottom: 1px solid var(--border);
+    display: flex; gap: 0; padding: 0 20px; overflow-x: auto;
+  }
+  .navtabs::-webkit-scrollbar { height: 0; }
+  .tab {
+    background: none; border: none; border-bottom: 2px solid transparent;
+    color: var(--textS); padding: 13px 18px; font-size: 12.5px; font-weight: 600;
+    cursor: pointer; display: flex; align-items: center; gap: 7px;
+    white-space: nowrap; transition: all .15s; font-family: 'Outfit', sans-serif;
+  }
+  .tab:hover { color: var(--text); }
+  .tab.active { color: var(--text); border-bottom-color: var(--accent); }
+  .badge {
+    background: var(--red); color: #fff; border-radius: 10px;
+    padding: 1px 6px; font-size: 10px; font-weight: 800;
+  }
+
+  /* ── Main content ── */
+  .main { flex: 1; padding: 24px 28px; max-width: 1280px; width: 100%; margin: 0 auto; }
+
+  /* ── Cards ── */
+  .card {
+    background: var(--card); border: 1px solid var(--border);
+    border-radius: var(--radius); padding: 20px 22px;
+  }
+  .card-sm { padding: 14px 18px; }
+  .grid2 { display: grid; grid-template-columns: 1fr 1fr; gap: 14px; }
+  .grid3 { display: grid; grid-template-columns: 1fr 1fr 1fr; gap: 14px; }
+  .grid4 { display: grid; grid-template-columns: repeat(4, 1fr); gap: 12px; }
+  .gap16 { display: grid; gap: 16px; }
+
+  /* ── Section title ── */
+  .sec-title { display: flex; align-items: center; gap: 8px; margin-bottom: 18px; }
+  .sec-title-icon { font-size: 17px; }
+  .sec-title-text { font-size: 14px; font-weight: 700; letter-spacing: -0.2px; }
+  .sec-title-sub { font-size: 10.5px; color: var(--textD); margin-top: 2px; }
+
+  /* ── Pills & chips ── */
+  .pill {
+    display: inline-flex; align-items: center; gap: 4px;
+    border-radius: 5px; padding: 2px 8px; font-size: 10.5px; font-weight: 600;
+    letter-spacing: 0.3px; white-space: nowrap; border: 1px solid transparent;
+  }
+  .chip {
+    background: var(--surf); color: var(--textS); border: 1px solid var(--border);
+    border-radius: 7px; padding: 5px 13px; font-size: 11.5px; font-weight: 600;
+    cursor: pointer; transition: all .15s; font-family: 'Outfit', sans-serif;
+  }
+  .chip:hover { border-color: var(--accent); color: var(--text); }
+  .chip.active { background: var(--accent); color: #fff; border-color: var(--accent); }
+  .chips { display: flex; gap: 6px; flex-wrap: wrap; }
+
+  /* ── Stat boxes ── */
+  .stat-label { font-size: 10px; color: var(--textD); letter-spacing: 0.8px; text-transform: uppercase; margin-bottom: 6px; }
+  .stat-value { font-family: 'DM Mono', monospace; font-size: 22px; font-weight: 500; letter-spacing: -1px; }
+  .stat-sub { font-size: 11px; margin-top: 4px; }
+
+  /* ── Table ── */
+  .tbl { width: 100%; border-collapse: collapse; }
+  .tbl th { font-size: 10px; color: var(--textD); letter-spacing: 0.7px; text-transform: uppercase; padding: 7px 10px; border-bottom: 1px solid var(--border); text-align: left; font-weight: 600; }
+  .tbl td { padding: 11px 10px; border-bottom: 1px solid #1A2030; font-size: 12.5px; vertical-align: middle; }
+  .tbl tr:last-child td { border-bottom: none; }
+  .tbl tr:hover td { background: #ffffff05; }
+  .mono { font-family: 'DM Mono', monospace; }
+
+  /* ── Progress bar ── */
+  .pbar-wrap { background: var(--border); border-radius: 4px; height: 7px; overflow: hidden; }
+  .pbar { height: 100%; border-radius: 4px; transition: width .5s cubic-bezier(.4,0,.2,1); }
+
+  /* ── Alert cards ── */
+  .alert-card {
+    background: var(--card); border: 1px solid var(--border);
+    border-radius: 10px; padding: 16px 18px;
+    border-left: 3px solid var(--border);
+    transition: opacity .2s;
+    cursor: pointer;
+  }
+  .alert-card:hover { background: var(--card2); }
+  .alert-card.read { opacity: 0.55; }
+
+  /* ── Fund selector ── */
+  .fund-selector { display: flex; gap: 8px; flex-wrap: wrap; }
+
+  /* ── Metric mini ── */
+  .metric-mini { background: var(--surf); border-radius: 8px; padding: 9px 11px; }
+  .metric-mini .label { font-size: 10px; color: var(--textD); margin-bottom: 4px; }
+  .metric-mini .val { font-family: 'DM Mono', monospace; font-size: 15px; font-weight: 500; }
+
+  /* ── Benchmark badge ── */
+  .bench-badge {
+    border-radius: 7px; padding: 5px 10px; text-align: center;
+    border: 1px solid transparent;
+  }
+  .bench-badge .by { font-size: 9px; color: var(--textD); letter-spacing: 0.5px; margin-bottom: 3px; }
+  .bench-badge .bv { font-size: 12px; font-weight: 700; font-family: 'DM Mono', monospace; }
+
+  /* ── News item ── */
+  .news-item { padding: 15px 0; border-bottom: 1px solid var(--border); display: flex; gap: 14px; align-items: flex-start; }
+  .news-item:last-child { border-bottom: none; }
+  .news-source { width: 5px; height: 5px; background: var(--accent); border-radius: 50%; margin-top: 7px; flex-shrink: 0; }
+
+  /* ── AI Chat ── */
+  #ai-panel {
+    position: fixed; right: 22px; bottom: 22px; width: 390px;
+    background: var(--card); border: 1px solid var(--borderL);
+    border-radius: 16px; box-shadow: 0 24px 60px #00000090, 0 0 0 1px #4F8EF720;
+    display: flex; flex-direction: column; z-index: 999;
+    transform: translateY(20px); opacity: 0; pointer-events: none;
+    transition: all .25s cubic-bezier(.4,0,.2,1);
+    height: 530px;
+  }
+  #ai-panel.open { transform: translateY(0); opacity: 1; pointer-events: all; }
+  .ai-header { padding: 15px 18px; border-bottom: 1px solid var(--border); display: flex; justify-content: space-between; align-items: center; }
+  .ai-messages { flex: 1; overflow-y: auto; padding: 14px 16px; display: flex; flex-direction: column; gap: 10px; }
+  .msg { max-width: 88%; padding: 10px 13px; border-radius: 12px; font-size: 12.5px; line-height: 1.65; white-space: pre-wrap; word-break: break-word; }
+  .msg.user { align-self: flex-end; background: var(--accent); color: #fff; border-radius: 12px 12px 4px 12px; }
+  .msg.bot { align-self: flex-start; background: var(--surf); color: var(--text); border-radius: 4px 12px 12px 12px; }
+  .ai-input-row { padding: 11px 14px; border-top: 1px solid var(--border); display: flex; gap: 8px; }
+  .ai-input {
+    flex: 1; background: var(--surf); border: 1px solid var(--border);
+    border-radius: 8px; padding: 9px 13px; color: var(--text);
+    font-size: 12.5px; outline: none; font-family: 'Outfit', sans-serif;
+    transition: border .15s;
+  }
+  .ai-input:focus { border-color: var(--accent); }
+  .ai-send {
+    background: var(--accent); border: none; border-radius: 8px;
+    padding: 9px 16px; color: #fff; font-size: 14px; cursor: pointer;
+    transition: background .15s;
+  }
+  .ai-send:hover { background: #3a7de0; }
+
+  /* ── Add fund modal ── */
+  .modal-overlay {
+    position: fixed; inset: 0; background: #00000080; z-index: 500;
+    display: flex; align-items: center; justify-content: center;
+    opacity: 0; pointer-events: none; transition: opacity .2s;
+  }
+  .modal-overlay.open { opacity: 1; pointer-events: all; }
+  .modal {
+    background: var(--card); border: 1px solid var(--borderL);
+    border-radius: 16px; padding: 28px; width: 480px; max-width: 95vw;
+    transform: translateY(16px); transition: transform .25s;
+  }
+  .modal-overlay.open .modal { transform: translateY(0); }
+  .modal-title { font-family: 'Syne', sans-serif; font-size: 18px; font-weight: 700; margin-bottom: 6px; }
+  .modal-sub { font-size: 12px; color: var(--textD); margin-bottom: 22px; }
+  .field { margin-bottom: 16px; }
+  .field label { display: block; font-size: 11px; color: var(--textS); letter-spacing: 0.5px; margin-bottom: 6px; font-weight: 600; }
+  .field input, .field select {
+    width: 100%; background: var(--surf); border: 1px solid var(--border);
+    border-radius: 8px; padding: 10px 13px; color: var(--text);
+    font-size: 13px; outline: none; font-family: 'Outfit', sans-serif;
+    transition: border .15s;
+  }
+  .field input:focus, .field select:focus { border-color: var(--accent); }
+  .field select option { background: var(--surf); }
+  .modal-actions { display: flex; gap: 10px; margin-top: 22px; justify-content: flex-end; }
+
+  /* ── Empty state ── */
+  .empty { text-align: center; padding: 60px 20px; }
+  .empty-icon { font-size: 48px; margin-bottom: 14px; opacity: 0.5; }
+  .empty-title { font-size: 17px; font-weight: 700; margin-bottom: 8px; color: var(--textS); }
+  .empty-sub { font-size: 12.5px; color: var(--textD); line-height: 1.6; max-width: 320px; margin: 0 auto 20px; }
+
+  /* ── Animations ── */
+  @keyframes fadeUp { from { opacity:0; transform:translateY(10px); } to { opacity:1; transform:translateY(0); } }
+  .view { animation: fadeUp .25s ease; }
+  @keyframes shimmer { from{background-position:-200% 0} to{background-position:200% 0} }
+
+  /* ── Sector bar ── */
+  .sector-row { display: grid; grid-template-columns: 160px 1fr 68px 68px 70px; gap: 0; align-items: center; border-bottom: 1px solid #171E2C; }
+  .sector-row:last-child { border-bottom: none; }
+  .sector-cell { padding: 11px 10px; }
+  .sector-bar-wrap { position: relative; height: 10px; background: var(--border); border-radius: 5px; overflow: hidden; }
+
+  /* ── Responsive ── */
+  @media (max-width: 780px) {
+    .main { padding: 16px; }
+    .grid4 { grid-template-columns: 1fr 1fr; }
+    .grid2 { grid-template-columns: 1fr; }
+    .grid3 { grid-template-columns: 1fr; }
+    .topbar { padding: 0 16px; }
+    #ai-panel { width: calc(100vw - 24px); right: 12px; }
+    .sector-row { grid-template-columns: 120px 1fr 58px 58px 60px; }
+  }
+  @media (max-width: 480px) {
+    .grid4 { grid-template-columns: 1fr; }
+    .sector-row { grid-template-columns: 110px 1fr 50px 50px 54px; font-size: 11px; }
+  }
+</style>
+</head>
+<body>
+<div class="shell">
+
+  <!-- TOPBAR -->
+  <header class="topbar">
+    <a class="logo" href="#">
+      <div class="logo-icon">⬡</div>
+      <div>
+        <div class="logo-text">FundWatch</div>
+        <div class="logo-sub">Portfolio Intelligence</div>
+      </div>
+    </a>
+    <div class="topbar-right">
+      <div class="live-dot"></div>
+      <span class="timestamp" id="ts">Loading…</span>
+      <button class="btn btn-primary" onclick="openModal()">＋ Add Fund</button>
+      <button class="btn" onclick="toggleAI()">✦ AI Analyst</button>
+    </div>
+  </header>
+
+  <!-- NAV TABS -->
+  <nav class="navtabs" id="navtabs">
+    <button class="tab active" data-view="overview" onclick="switchTab(this,'overview')">⬡ Overview</button>
+    <button class="tab" data-view="holdings" onclick="switchTab(this,'holdings')">🔄 Holdings</button>
+    <button class="tab" data-view="sectors" onclick="switchTab(this,'sectors')">🏭 Sectors</button>
+    <button class="tab" data-view="performance" onclick="switchTab(this,'performance')">📈 Performance</button>
+    <button class="tab" data-view="alerts" onclick="switchTab(this,'alerts')">🚨 Alerts <span class="badge" id="alert-badge">0</span></button>
+    <button class="tab" data-view="news" onclick="switchTab(this,'news')">📰 News</button>
+  </nav>
+
+  <!-- MAIN -->
+  <main class="main" id="main-content"></main>
+</div>
+
+<!-- ADD FUND MODAL -->
+<div class="modal-overlay" id="modal-overlay" onclick="closeModalOutside(event)">
+  <div class="modal">
+    <div class="modal-title">Add a Fund to Your Portfolio</div>
+    <div class="modal-sub">Enter the details of the mutual fund you want to track</div>
+    <div class="field">
+      <label>FUND NAME</label>
+      <input id="f-name" placeholder="e.g. Mirae Asset Large Cap Fund" />
+    </div>
+    <div class="field">
+      <label>AMC NAME</label>
+      <input id="f-amc" placeholder="e.g. Mirae Asset" />
+    </div>
+    <div class="field">
+      <label>CATEGORY</label>
+      <select id="f-cat">
+        <option value="">Select category…</option>
+        <option>Large Cap</option><option>Mid Cap</option><option>Small Cap</option>
+        <option>Flexi Cap</option><option>Multi Cap</option><option>ELSS</option>
+        <option>Index Fund</option><option>Debt Fund</option><option>Hybrid</option>
+      </select>
+    </div>
+    <div style="display:grid;grid-template-columns:1fr 1fr;gap:12px">
+      <div class="field">
+        <label>CURRENT NAV (₹)</label>
+        <input id="f-nav" type="number" placeholder="e.g. 103.42" />
+      </div>
+      <div class="field">
+        <label>UNITS HELD</label>
+        <input id="f-units" type="number" placeholder="e.g. 250.5" />
+      </div>
+    </div>
+    <div class="field">
+      <label>FUND MANAGER</label>
+      <input id="f-manager" placeholder="e.g. Gaurav Misra" />
+    </div>
+    <div class="field">
+      <label>BENCHMARK INDEX</label>
+      <input id="f-bench" placeholder="e.g. Nifty 100 TRI" />
+    </div>
+    <div class="modal-actions">
+      <button class="btn" onclick="closeModal()">Cancel</button>
+      <button class="btn btn-primary" onclick="addFund()">Add Fund →</button>
+    </div>
+  </div>
+</div>
+
+<!-- AI CHAT PANEL -->
+<div id="ai-panel">
+  <div class="ai-header">
+    <div>
+      <div style="font-size:13px;font-weight:700">✦ AI Portfolio Analyst</div>
+      <div style="font-size:10px;color:var(--green);margin-top:2px">● Online · Powered by Claude</div>
+    </div>
+    <button onclick="toggleAI()" style="background:none;border:none;color:var(--textD);cursor:pointer;font-size:18px;line-height:1">✕</button>
+  </div>
+  <div class="ai-messages" id="ai-messages">
+    <div class="msg bot">Hello! I'm your AI portfolio analyst 👋<br><br>Ask me anything about mutual funds — NAV trends, sector allocation, when to switch funds, SIP strategies, or anything else. I'm here to help!</div>
+  </div>
+  <div class="ai-input-row">
+    <input class="ai-input" id="ai-input" placeholder="Ask about your portfolio…" onkeydown="if(event.key==='Enter')sendAI()"/>
+    <button class="ai-send" onclick="sendAI()">➤</button>
+  </div>
+</div>
+
+<script>
+// ═══════════════════════════════════════════════════════════════
+// DATA STORE — everything lives here, saved to localStorage
+// ═══════════════════════════════════════════════════════════════
+const DEFAULT_FUNDS = [
+  {
+    id:1, name:"Mirae Asset Large Cap Fund", amc:"Mirae Asset", category:"Large Cap",
+    manager:"Gaurav Misra", nav:103.42, navChange:0.87, units:270,
+    investedValue:22500, benchmark:"Nifty 100 TRI", rating:5,
+    perf:{"1Y":{fund:18.4,cat:15.2,bench:16.8},"3Y":{fund:22.1,cat:19.4,bench:20.2},"5Y":{fund:19.8,cat:17.1,bench:18.4},"SI":{fund:21.3,cat:18.6,bench:19.9}},
+    benchHistory:{"5Y":{beat:true,diff:1.4},"10Y":{beat:true,diff:2.1},"15Y":{beat:false,diff:-0.3}},
+    holdings:[
+      {stock:"Reliance Industries",prev:8.4,curr:9.2,status:"increased"},
+      {stock:"HDFC Bank",prev:7.8,curr:7.1,status:"decreased"},
+      {stock:"Infosys",prev:6.2,curr:6.2,status:"unchanged"},
+      {stock:"TCS",prev:0,curr:3.4,status:"new"},
+      {stock:"ITC",prev:4.1,curr:0,status:"exited"},
+      {stock:"L&T",prev:3.8,curr:4.4,status:"increased"},
+    ],
+    sectors:[
+      {sector:"Financial Services",prev:28.4,curr:31.2},
+      {sector:"Information Technology",prev:18.6,curr:16.9},
+      {sector:"Energy",prev:12.1,curr:13.8},
+      {sector:"Consumer Goods",prev:9.4,curr:8.1},
+      {sector:"Healthcare",prev:7.2,curr:8.9},
+    ]
+  },
+  {
+    id:2, name:"Parag Parikh Flexi Cap Fund", amc:"PPFAS", category:"Flexi Cap",
+    manager:"Rajeev Thakkar", nav:74.18, navChange:-0.34, units:400,
+    investedValue:21800, benchmark:"Nifty 500 TRI", rating:5,
+    perf:{"1Y":{fund:24.7,cat:18.3,bench:17.9},"3Y":{fund:26.2,cat:21.1,bench:20.8},"5Y":{fund:23.4,cat:19.2,bench:19.0},"SI":{fund:24.8,cat:20.3,bench:20.1}},
+    benchHistory:{"5Y":{beat:true,diff:4.4},"10Y":{beat:true,diff:3.8},"15Y":{beat:true,diff:2.9}},
+    holdings:[
+      {stock:"Bajaj Finance",prev:5.2,curr:6.1,status:"increased"},
+      {stock:"Asian Paints",prev:4.8,curr:3.9,status:"decreased"},
+      {stock:"Alphabet Inc",prev:3.6,curr:4.2,status:"increased"},
+      {stock:"Meta Platforms",prev:0,curr:2.8,status:"new"},
+      {stock:"Nestle India",prev:2.9,curr:0,status:"exited"},
+    ],
+    sectors:[
+      {sector:"Financial Services",prev:22.1,curr:24.3},
+      {sector:"Technology",prev:24.8,curr:22.6},
+      {sector:"Consumer Discretionary",prev:11.4,curr:13.1},
+      {sector:"Healthcare",prev:8.9,curr:9.4},
+    ]
+  },
+  {
+    id:3, name:"Axis Midcap Fund", amc:"Axis AMC", category:"Mid Cap",
+    manager:"Shreyash Devalkar", nav:88.95, navChange:1.23, units:315,
+    investedValue:19800, benchmark:"Nifty Midcap 150 TRI", rating:4,
+    perf:{"1Y":{fund:28.3,cat:22.4,bench:24.1},"3Y":{fund:29.7,cat:24.8,bench:26.3},"5Y":{fund:27.1,cat:22.0,bench:23.8},"SI":{fund:28.4,cat:23.2,bench:24.9}},
+    benchHistory:{"5Y":{beat:true,diff:3.3},"10Y":{beat:false,diff:-1.1},"15Y":{beat:true,diff:0.9}},
+    holdings:[
+      {stock:"Coforge",prev:3.1,curr:4.2,status:"increased"},
+      {stock:"Persistent Systems",prev:4.8,curr:5.6,status:"increased"},
+      {stock:"Cholamandalam Inv",prev:3.4,curr:2.8,status:"decreased"},
+      {stock:"Tube Investments",prev:0,curr:2.1,status:"new"},
+    ],
+    sectors:[
+      {sector:"IT Services",prev:22.4,curr:25.8},
+      {sector:"Financial Services",prev:19.8,curr:17.4},
+      {sector:"Capital Goods",prev:14.2,curr:16.1},
+      {sector:"Healthcare",prev:10.1,curr:9.2},
+    ]
+  },
+  {
+    id:4, name:"HDFC Small Cap Fund", amc:"HDFC AMC", category:"Small Cap",
+    manager:"Chirag Setalvad", nav:112.67, navChange:2.11, units:180,
+    investedValue:14900, benchmark:"Nifty Smallcap 250 TRI", rating:4,
+    perf:{"1Y":{fund:32.1,cat:26.7,bench:28.4},"3Y":{fund:30.8,cat:25.1,bench:27.2},"5Y":{fund:28.9,cat:23.4,bench:25.6},"SI":{fund:29.6,cat:24.8,bench:26.3}},
+    benchHistory:{"5Y":{beat:true,diff:3.3},"10Y":{beat:true,diff:1.7},"15Y":{beat:false,diff:-0.5}},
+    holdings:[
+      {stock:"KPIT Technologies",prev:2.8,curr:3.9,status:"increased"},
+      {stock:"Kaynes Technology",prev:1.9,curr:0,status:"exited"},
+      {stock:"Dixon Technologies",prev:2.4,curr:2.4,status:"unchanged"},
+      {stock:"Waaree Energies",prev:0,curr:1.8,status:"new"},
+    ],
+    sectors:[
+      {sector:"Electronics Mfg",prev:18.4,curr:22.1},
+      {sector:"Auto Components",prev:14.6,curr:12.8},
+      {sector:"IT Services",prev:12.1,curr:14.4},
+      {sector:"Chemicals",prev:10.8,curr:9.6},
+    ]
+  },
+];
+
+const DEFAULT_ALERTS = [
+  {id:1,type:"manager",fund:"Axis Midcap Fund",msg:"Co-manager R. Sivakumar added effective May 1, 2026 alongside Shreyash Devalkar.",severity:"high",time:"2h ago",read:false},
+  {id:2,type:"name",fund:"Mirae Asset Large Cap Fund",msg:"Proposed name change to 'Mirae Asset Nifty 100 ETF FOF' pending SEBI approval.",severity:"medium",time:"1d ago",read:false},
+  {id:3,type:"allocation",fund:"HDFC Small Cap Fund",msg:"Cash allocation increased from 4.2% → 9.8%, above your 5% threshold.",severity:"medium",time:"3d ago",read:true},
+  {id:4,type:"category",fund:"Parag Parikh Flexi Cap Fund",msg:"SEBI reviewed categorisation — fund remains Flexi Cap. No change.",severity:"low",time:"5d ago",read:true},
+  {id:5,type:"objective",fund:"Mirae Asset Large Cap Fund",msg:"Investment objective amendment filed — minor ESG screening wording update.",severity:"medium",time:"1w ago",read:true},
+];
+
+const DEFAULT_NEWS = [
+  {fund:"Parag Parikh Flexi Cap Fund",headline:"PPFAS increases US tech exposure amid rupee depreciation hedge strategy",source:"Economic Times",time:"3h ago"},
+  {fund:"Mirae Asset Large Cap Fund",headline:"Mirae Asset AMC launches SIP booster; AUM crosses ₹1.2 lakh crore",source:"Mint",time:"6h ago"},
+  {fund:"Axis Midcap Fund",headline:"Axis MF restructures mid-cap team following record inflows in April 2026",source:"Business Standard",time:"1d ago"},
+  {fund:"HDFC Small Cap Fund",headline:"HDFC Small Cap raises cash buffer as small-cap valuations stretch",source:"ValueResearch",time:"2d ago"},
+  {fund:"Parag Parikh Flexi Cap Fund",headline:"Rajeev Thakkar: 'International diversification is a long-term imperative'",source:"Moneycontrol",time:"3d ago"},
+  {fund:"Axis Midcap Fund",headline:"Mid-cap segment sees 18% correction from Jan highs — Axis MF holds conviction",source:"CNBCTV18",time:"4d ago"},
+];
+
+// ─── State ────────────────────────────────────────────────────
+let funds   = JSON.parse(localStorage.getItem('fw_funds')   || 'null') || DEFAULT_FUNDS;
+let alerts  = JSON.parse(localStorage.getItem('fw_alerts')  || 'null') || DEFAULT_ALERTS;
+let news    = JSON.parse(localStorage.getItem('fw_news')    || 'null') || DEFAULT_NEWS;
+let activeView = 'overview';
+let selectedFundId = funds[0]?.id || 1;
+let perfPeriod = '1Y';
+let holdingsFilter = 'all';
+let sectorThreshold = 2;
+let alertFilter = 'all';
+let newsFundFilter = 'all';
+let aiOpen = false;
+
+function save() {
+  localStorage.setItem('fw_funds',  JSON.stringify(funds));
+  localStorage.setItem('fw_alerts', JSON.stringify(alerts));
+  localStorage.setItem('fw_news',   JSON.stringify(news));
+}
+
+// ─── Helpers ──────────────────────────────────────────────────
+const fmtR = v => (v>=0?'+':'')+v.toFixed(1)+'%';
+const fmtNav = v => '₹'+parseFloat(v).toFixed(2);
+const clr = v => v>0?'var(--green)':v<0?'var(--red)':'var(--textS)';
+const statusColor = {new:'var(--green)',exited:'var(--red)',increased:'var(--green)',decreased:'var(--amber)',unchanged:'var(--textD)'};
+const statusLabel = {new:'NEW',exited:'EXITED',increased:'▲ INC',decreased:'▼ DEC',unchanged:'—'};
+const alertIcon   = {manager:'👤',name:'🏷️',allocation:'⚖️',category:'🗂️',objective:'📄'};
+const sevColor    = {high:'var(--red)',medium:'var(--amber)',low:'var(--green)'};
+
+function pill(text,color,bg){
+  return `<span class="pill" style="color:${color};background:${bg||color+'22'};border-color:${color}44">${text}</span>`;
+}
+function chip(text,active,onclick){
+  return `<button class="chip${active?' active':''}" onclick="${onclick}">${text}</button>`;
+}
+
+function totalPortfolioValue(){
+  return funds.reduce((s,f)=>s+(f.nav*f.units),0);
+}
+function totalInvested(){
+  return funds.reduce((s,f)=>s+(f.investedValue||0),0);
+}
+function unreadCount(){
+  return alerts.filter(a=>!a.read).length;
+}
+
+// ─── Timestamp ───────────────────────────────────────────────
+function updateTS(){
+  const now=new Date();
+  document.getElementById('ts').textContent=
+    now.toLocaleDateString('en-IN',{day:'numeric',month:'short',year:'numeric'})+
+    ' · '+now.toLocaleTimeString('en-IN',{hour:'2-digit',minute:'2-digit'})+' IST';
+}
+updateTS(); setInterval(updateTS,60000);
+
+// ─── Tab switching ────────────────────────────────────────────
+function switchTab(el,view){
+  document.querySelectorAll('.tab').forEach(t=>t.classList.remove('active'));
+  el.classList.add('active');
+  activeView=view;
+  render();
+}
+
+// ─── Alert badge ─────────────────────────────────────────────
+function refreshBadge(){
+  const b=document.getElementById('alert-badge');
+  const n=unreadCount();
+  b.textContent=n; b.style.display=n?'inline':'none';
+}
+
+// ─── RENDER ROUTER ───────────────────────────────────────────
+function render(){
+  const el=document.getElementById('main-content');
+  refreshBadge();
+  if(activeView==='overview')    el.innerHTML=renderOverview();
+  else if(activeView==='holdings')  el.innerHTML=renderHoldings();
+  else if(activeView==='sectors')   el.innerHTML=renderSectors();
+  else if(activeView==='performance') el.innerHTML=renderPerformance();
+  else if(activeView==='alerts')  el.innerHTML=renderAlerts();
+  else if(activeView==='news')    el.innerHTML=renderNews();
+  el.className='main view';
+}
+
+// ═══════════════════════════════════════════════════════════════
+// VIEW: OVERVIEW
+// ═══════════════════════════════════════════════════════════════
+function renderOverview(){
+  if(!funds.length) return renderEmpty('overview');
+
+  const tv=totalPortfolioValue();
+  const ti=totalInvested();
+  const gain=tv-ti;
+  const gainPct=(gain/ti*100);
+  const unread=unreadCount();
+
+  const stats=[
+    {label:'Portfolio Value',value:'₹'+tv.toLocaleString('en-IN',{maximumFractionDigits:0}),sub:fmtR(gainPct)+' absolute gain',subColor:'var(--green)'},
+    {label:'Total Invested',value:'₹'+ti.toLocaleString('en-IN',{maximumFractionDigits:0}),sub:funds.length+' funds in portfolio',subColor:'var(--textS)'},
+    {label:'Unrealised Gain',value:'₹'+Math.abs(gain).toLocaleString('en-IN',{maximumFractionDigits:0}),sub:(gain>=0?'Profit':'Loss')+' since investment',subColor:gain>=0?'var(--green)':'var(--red)'},
+    {label:'Active Alerts',value:alerts.length,sub:unread+' unread · '+alerts.filter(a=>a.severity==='high').length+' high priority',subColor:'var(--red)'},
+  ];
+
+  const statHtml=stats.map(s=>`
+    <div class="card">
+      <div class="stat-label">${s.label}</div>
+      <div class="stat-value" style="color:var(--text)">${s.value}</div>
+      <div class="stat-sub" style="color:${s.subColor}">${s.sub}</div>
+    </div>`).join('');
+
+  const fundCards=funds.map(f=>{
+    const cv=f.nav*f.units;
+    const gain=cv-(f.investedValue||0);
+    const gainP=f.investedValue?(gain/f.investedValue*100):0;
+    const perf1Y=f.perf&&f.perf['1Y']?f.perf['1Y']:{fund:0,cat:0,bench:0};
+    const fundAlerts=alerts.filter(a=>a.fund===f.name&&!a.read);
+    return `
+    <div class="card" style="position:relative">
+      ${fundAlerts.length?`<div style="position:absolute;top:14px;right:14px">${pill(fundAlerts.length+' alert'+(fundAlerts.length>1?'s':''),'var(--red)')}</div>`:''}
+      <div style="margin-bottom:14px">
+        <div style="font-size:14px;font-weight:700;margin-bottom:3px;padding-right:70px">${f.name}</div>
+        <div style="font-size:11px;color:var(--textD)">${f.amc} · ${f.category} · 👤 ${f.manager}</div>
+      </div>
+      <div class="grid3" style="gap:8px">
+        ${[
+          {l:'NAV',v:fmtNav(f.nav),c:f.navChange>=0?'var(--green)':'var(--red)'},
+          {l:'Current Value',v:'₹'+Math.round(cv).toLocaleString('en-IN'),c:'var(--text)'},
+          {l:'Gain/Loss',v:fmtR(gainP),c:gain>=0?'var(--green)':'var(--red)'},
+        ].map(m=>`<div class="metric-mini"><div class="label">${m.l}</div><div class="val" style="color:${m.c}">${m.v}</div></div>`).join('')}
+      </div>
+      ${f.perf?`
+      <div style="margin-top:12px;display:flex;gap:6px;flex-wrap:wrap;align-items:center">
+        <span style="font-size:10px;color:var(--textD)">1Y vs Bench:</span>
+        ${pill(fmtR(perf1Y.fund-perf1Y.bench),(perf1Y.fund>perf1Y.bench?'var(--green)':'var(--red)'))}
+        ${pill(f.benchmark,'var(--textD)')}
+      </div>`:''}
+      <div style="margin-top:12px;display:flex;gap:8px">
+        <button class="btn" style="font-size:11px;padding:5px 10px" onclick="removeFund(${f.id})">🗑 Remove</button>
+      </div>
+    </div>`;
+  }).join('');
+
+  return `
+    <div class="gap16">
+      <div class="grid4">${statHtml}</div>
+      <div class="grid2">${fundCards}</div>
+    </div>`;
+}
+
+// ═══════════════════════════════════════════════════════════════
+// VIEW: HOLDINGS
+// ═══════════════════════════════════════════════════════════════
+function renderHoldings(){
+  if(!funds.length) return renderEmpty('holdings');
+  const f=funds.find(x=>x.id===selectedFundId)||funds[0];
+  const changes=f.holdings||[];
+  const filters=['all','new','exited','increased','decreased'];
+  const filtered=holdingsFilter==='all'?changes:changes.filter(c=>c.status===holdingsFilter);
+
+  const counts={new:0,exited:0,increased:0,decreased:0};
+  changes.forEach(c=>{if(counts[c.status]!==undefined)counts[c.status]++;});
+
+  const rows=filtered.map(item=>{
+    const diff=item.curr-item.prev;
+    return `<tr>
+      <td style="font-weight:600">${item.stock}</td>
+      <td class="mono">${item.prev>0?item.prev.toFixed(1)+'%':'—'}</td>
+      <td class="mono">${item.curr>0?item.curr.toFixed(1)+'%':'—'}</td>
+      <td class="mono" style="color:${diff>0?'var(--green)':diff<0?'var(--red)':'var(--textD)'};font-weight:700">${diff!==0?fmtR(diff):'—'}</td>
+      <td>${pill(statusLabel[item.status],statusColor[item.status])}</td>
+    </tr>`;
+  }).join('');
+
+  return `<div class="gap16">
+    <div class="card card-sm">
+      <div class="chips">${funds.map(ff=>chip(ff.name.split(' ').slice(0,3).join(' '),ff.id===selectedFundId,`setFund(${ff.id},'holdings')`)).join('')}</div>
+    </div>
+    <div class="card">
+      <div class="sec-title">
+        <span class="sec-title-icon">🔄</span>
+        <div><div class="sec-title-text">Monthly Holdings Changes</div>
+        <div class="sec-title-sub">Current vs Previous Month Factsheet · ${f.name}</div></div>
+      </div>
+      <div class="chips" style="margin-bottom:14px">
+        ${filters.map(ff=>chip(ff.toUpperCase(),holdingsFilter===ff,`setHFilter('${ff}')`)).join('')}
+      </div>
+      <div style="display:flex;gap:8px;margin-bottom:16px;flex-wrap:wrap">
+        ${['new','exited','increased','decreased'].map(s=>counts[s]>0?pill(counts[s]+' '+statusLabel[s],statusColor[s]):'').join('')}
+      </div>
+      ${rows?`<table class="tbl">
+        <thead><tr><th>STOCK</th><th>PREV WT%</th><th>CURR WT%</th><th>CHANGE</th><th>STATUS</th></tr></thead>
+        <tbody>${rows}</tbody>
+      </table>`:'<div style="text-align:center;padding:30px;color:var(--textD)">No holdings data for this filter.</div>'}
+    </div>
+  </div>`;
+}
+
+// ═══════════════════════════════════════════════════════════════
+// VIEW: SECTORS
+// ═══════════════════════════════════════════════════════════════
+function renderSectors(){
+  if(!funds.length) return renderEmpty('sectors');
+  const f=funds.find(x=>x.id===selectedFundId)||funds[0];
+  const sectors=f.sectors||[];
+  const thresholds=[1,2,3,5];
+
+  const rows=sectors.map(s=>{
+    const diff=s.curr-s.prev;
+    const flagged=Math.abs(diff)>=sectorThreshold;
+    const color=diff>0?'var(--green)':'var(--red)';
+    const barMax=Math.max(...sectors.map(x=>Math.max(x.prev,x.curr)),30);
+    const baseW=(Math.min(s.prev,s.curr)/barMax)*100;
+    const diffW=(Math.abs(diff)/barMax)*100;
+    const diffLeft=diff>0?(s.prev/barMax)*100:(s.curr/barMax)*100;
+    return `
+    <div class="sector-row">
+      <div class="sector-cell" style="font-size:12px;font-weight:600">${flagged?'🚩 ':''}${s.sector}</div>
+      <div class="sector-cell" style="padding-right:16px">
+        <div class="sector-bar-wrap">
+          <div style="position:absolute;left:0;top:0;height:100%;width:${baseW}%;background:var(--textD);border-radius:5px"></div>
+          <div style="position:absolute;left:${diffLeft}%;top:0;height:100%;width:${diffW}%;background:${color};border-radius:5px;opacity:0.85"></div>
+        </div>
+      </div>
+      <div class="sector-cell mono" style="font-size:11.5px;color:var(--textS)">${s.prev}%</div>
+      <div class="sector-cell mono" style="font-size:11.5px;color:var(--textS)">${s.curr}%</div>
+      <div class="sector-cell mono" style="font-size:12px;font-weight:700;color:${diff>=0?'var(--green)':'var(--red)'}">${diff>=0?'+':''}${diff.toFixed(1)}%</div>
+    </div>`;
+  }).join('');
+
+  return `<div class="gap16">
+    <div class="card card-sm">
+      <div style="display:flex;justify-content:space-between;align-items:center;flex-wrap:wrap;gap:10px">
+        <div class="chips">${funds.map(ff=>chip(ff.name.split(' ').slice(0,3).join(' '),ff.id===selectedFundId,`setFund(${ff.id},'sectors')`)).join('')}</div>
+        <div style="display:flex;align-items:center;gap:8px">
+          <span style="font-size:11px;color:var(--textD)">Flag if ≥</span>
+          <div class="chips">${thresholds.map(t=>chip('±'+t+'%',sectorThreshold===t,`setSectorThreshold(${t})`)).join('')}</div>
+        </div>
+      </div>
+    </div>
+    <div class="card">
+      <div class="sec-title">
+        <span class="sec-title-icon">🏭</span>
+        <div><div class="sec-title-text">Sector Weight Changes</div>
+        <div class="sec-title-sub">Month-on-Month Allocation · ${f.name}</div></div>
+      </div>
+      <div style="display:grid;grid-template-columns:160px 1fr 68px 68px 70px;margin-bottom:6px">
+        ${['SECTOR','WEIGHT SHIFT','PREV','CURR','Δ CHANGE'].map(h=>`<div style="font-size:10px;color:var(--textD);letter-spacing:0.6px;padding:6px 10px;border-bottom:1px solid var(--border)">${h}</div>`).join('')}
+      </div>
+      ${rows||'<div style="text-align:center;padding:30px;color:var(--textD)">No sector data available.</div>'}
+    </div>
+  </div>`;
+}
+
+// ═══════════════════════════════════════════════════════════════
+// VIEW: PERFORMANCE
+// ═══════════════════════════════════════════════════════════════
+function renderPerformance(){
+  if(!funds.length) return renderEmpty('performance');
+  const periods=['1Y','3Y','5Y','SI'];
+
+  const fundCards=funds.filter(f=>f.perf).map(f=>{
+    const perf=f.perf[perfPeriod]||{fund:0,cat:0,bench:0};
+    const bh=f.benchHistory||{};
+    const maxR=Math.max(perf.fund,perf.cat,perf.bench,1);
+    const beats=Object.entries(bh).map(([yr,d])=>`
+      <div class="bench-badge" style="background:${d.beat?'var(--green)':'var(--red)'}18;border-color:${d.beat?'var(--green)':'var(--red)'}44">
+        <div class="by">${yr}</div>
+        <div class="bv" style="color:${d.beat?'var(--green)':'var(--red)'}">${d.beat?'✓':'✗'} ${d.diff>=0?'+':''}${d.diff}%</div>
+      </div>`).join('');
+
+    const bars=[
+      {label:'This Fund',value:perf.fund,color:'var(--accent)'},
+      {label:'Category Avg',value:perf.cat,color:'var(--textD)'},
+      {label:'Benchmark',value:perf.bench,color:'var(--amber)'},
+    ];
+
+    return `
+    <div class="card">
+      <div style="display:flex;justify-content:space-between;align-items:flex-start;margin-bottom:16px;flex-wrap:wrap;gap:10px">
+        <div>
+          <div style="font-size:14px;font-weight:700">${f.name}</div>
+          <div style="font-size:11px;color:var(--textD);margin-top:2px">Benchmark: ${f.benchmark}</div>
+        </div>
+        <div style="display:flex;gap:6px;flex-wrap:wrap">${beats}</div>
+      </div>
+      <div class="grid3" style="gap:14px">
+        ${bars.map(b=>`
+        <div>
+          <div style="display:flex;justify-content:space-between;margin-bottom:6px">
+            <span style="font-size:11px;color:var(--textS)">${b.label}</span>
+            <span class="mono" style="font-size:14px;font-weight:700;color:${b.color}">${b.value}%</span>
+          </div>
+          <div class="pbar-wrap"><div class="pbar" style="width:${(b.value/maxR)*100}%;background:${b.color}"></div></div>
+        </div>`).join('')}
+      </div>
+      ${perf.fund>perf.bench?`
+      <div style="margin-top:14px;background:var(--green)11;border:1px solid var(--green)33;border-radius:8px;padding:8px 12px;font-size:11.5px;color:var(--green)">
+        ✓ Outperforming benchmark by ${(perf.fund-perf.bench).toFixed(1)}% · Beating category avg by ${(perf.fund-perf.cat).toFixed(1)}%
+      </div>`:`
+      <div style="margin-top:14px;background:var(--red)11;border:1px solid var(--red)33;border-radius:8px;padding:8px 12px;font-size:11.5px;color:var(--red)">
+        ✗ Underperforming benchmark by ${Math.abs(perf.fund-perf.bench).toFixed(1)}%
+      </div>`}
+    </div>`;
+  }).join('');
+
+  return `<div class="gap16">
+    <div class="card card-sm">
+      <div class="chips">${periods.map(p=>chip(p,perfPeriod===p,`setPerfPeriod('${p}')`)).join('')}</div>
+    </div>
+    ${fundCards||'<div class="card"><p style="color:var(--textD);text-align:center;padding:30px">No performance data available. Add funds with performance data.</p></div>'}
+  </div>`;
+}
+
+// ═══════════════════════════════════════════════════════════════
+// VIEW: ALERTS
+// ═══════════════════════════════════════════════════════════════
+function renderAlerts(){
+  const sevFilters=['all','high','medium','low'];
+  const filtered=alertFilter==='all'?alerts:alerts.filter(a=>a.severity===alertFilter);
+
+  const cards=filtered.map(a=>`
+    <div class="alert-card ${a.read?'read':''}" onclick="markRead(${a.id})"
+      style="border-left-color:${a.read?'var(--border)':sevColor[a.severity]}">
+      <div style="display:flex;justify-content:space-between;align-items:flex-start;gap:12px">
+        <div style="display:flex;gap:12px;flex:1">
+          <span style="font-size:22px">${alertIcon[a.type]||'🔔'}</span>
+          <div style="flex:1">
+            <div style="display:flex;gap:7px;align-items:center;margin-bottom:6px;flex-wrap:wrap">
+              ${pill(a.severity.toUpperCase(),sevColor[a.severity])}
+              <span style="font-size:11px;color:var(--textD);font-weight:600">${a.fund}</span>
+              ${!a.read?`<span style="width:6px;height:6px;border-radius:50%;background:var(--accent);display:inline-block"></span>`:''}
+            </div>
+            <div style="font-size:13px;line-height:1.55">${a.msg}</div>
+          </div>
+        </div>
+        <span style="font-size:10.5px;color:var(--textD);white-space:nowrap">${a.time}</span>
+      </div>
+    </div>`).join('');
+
+  return `<div class="gap16">
+    <div class="card card-sm">
+      <div style="display:flex;justify-content:space-between;align-items:center;flex-wrap:wrap;gap:8px">
+        <div class="chips">${sevFilters.map(s=>chip(s.toUpperCase(),alertFilter===s,`setAlertFilter('${s}')`)).join('')}</div>
+        <div style="display:flex;gap:8px;align-items:center">
+          <span style="font-size:11px;color:var(--textD)">${unreadCount()} unread</span>
+          <button class="btn" style="font-size:11px;padding:5px 10px" onclick="markAllRead()">Mark all read</button>
+          <button class="btn" style="font-size:11px;padding:5px 10px" onclick="addAlertPrompt()">＋ Add Alert</button>
+        </div>
+      </div>
+    </div>
+    ${cards||`<div class="card"><div style="text-align:center;padding:40px;color:var(--textD)">No alerts for this filter.</div></div>`}
+  </div>`;
+}
+
+// ═══════════════════════════════════════════════════════════════
+// VIEW: NEWS
+// ═══════════════════════════════════════════════════════════════
+function renderNews(){
+  const filtered=newsFundFilter==='all'?news:news.filter(n=>n.fund===newsFundFilter);
+  const items=filtered.map(n=>`
+    <div class="news-item">
+      <div class="news-source"></div>
+      <div style="flex:1">
+        <div style="margin-bottom:5px">${pill(n.fund.split(' ').slice(0,2).join(' '),'var(--accent)')}</div>
+        <div style="font-size:13px;font-weight:600;line-height:1.55;margin-bottom:4px">${n.headline}</div>
+        <div style="font-size:10.5px;color:var(--textD)">${n.source} · ${n.time}</div>
+      </div>
+    </div>`).join('');
+
+  const fundFilters=['all',...new Set(news.map(n=>n.fund))];
+
+  return `<div class="gap16">
+    <div class="card card-sm">
+      <div class="chips">
+        ${fundFilters.map(ff=>chip(ff==='all'?'ALL FUNDS':ff.split(' ').slice(0,2).join(' '),newsFundFilter===ff,`setNewsFilter('${ff.replace(/'/g,"\\'")}')`)).join('')}
+      </div>
+    </div>
+    <div class="card">
+      <div class="sec-title">
+        <span class="sec-title-icon">📰</span>
+        <div>
+          <div class="sec-title-text">Fund Intelligence Feed</div>
+          <div class="sec-title-sub">AMC announcements · Regulatory updates · Manager interviews</div>
+        </div>
+      </div>
+      ${items||'<div style="text-align:center;padding:30px;color:var(--textD)">No news for this fund.</div>'}
+    </div>
+  </div>`;
+}
+
+// ─── Empty state ──────────────────────────────────────────────
+function renderEmpty(view){
+  return `<div class="empty">
+    <div class="empty-icon">📂</div>
+    <div class="empty-title">No Funds in Portfolio</div>
+    <div class="empty-sub">Add your first mutual fund to start tracking holdings, sectors, performance, and more.</div>
+    <button class="btn btn-primary" onclick="openModal()">＋ Add Your First Fund</button>
+  </div>`;
+}
+
+// ═══════════════════════════════════════════════════════════════
+// ACTIONS
+// ═══════════════════════════════════════════════════════════════
+function setFund(id,view){ selectedFundId=id; activeView=view; render(); }
+function setHFilter(f){ holdingsFilter=f; render(); }
+function setSectorThreshold(t){ sectorThreshold=t; render(); }
+function setPerfPeriod(p){ perfPeriod=p; render(); }
+function setAlertFilter(f){ alertFilter=f; render(); }
+function setNewsFilter(f){ newsFundFilter=f; render(); }
+
+function markRead(id){
+  alerts=alerts.map(a=>a.id===id?{...a,read:true}:a);
+  save(); render();
+}
+function markAllRead(){
+  alerts=alerts.map(a=>({...a,read:true}));
+  save(); render();
+}
+function addAlertPrompt(){
+  const msg=prompt('Alert message:');
+  if(!msg) return;
+  const fund=prompt('Which fund? (or "All")','All');
+  alerts.unshift({id:Date.now(),type:'manager',fund:fund||'All',msg,severity:'medium',time:'Just now',read:false});
+  save(); render();
+}
+function removeFund(id){
+  if(!confirm('Remove this fund from your portfolio?')) return;
+  funds=funds.filter(f=>f.id!==id);
+  save(); render();
+}
+
+// ─── Add Fund Modal ───────────────────────────────────────────
+function openModal(){ document.getElementById('modal-overlay').classList.add('open'); }
+function closeModal(){ document.getElementById('modal-overlay').classList.remove('open'); }
+function closeModalOutside(e){ if(e.target===document.getElementById('modal-overlay')) closeModal(); }
+
+function addFund(){
+  const name=document.getElementById('f-name').value.trim();
+  const amc=document.getElementById('f-amc').value.trim();
+  const cat=document.getElementById('f-cat').value;
+  const nav=parseFloat(document.getElementById('f-nav').value)||0;
+  const units=parseFloat(document.getElementById('f-units').value)||0;
+  const manager=document.getElementById('f-manager').value.trim();
+  const bench=document.getElementById('f-bench').value.trim();
+
+  if(!name||!amc||!cat){ alert('Please fill in at least the fund name, AMC, and category.'); return; }
+
+  const newFund={
+    id:Date.now(), name, amc, category:cat, manager:manager||'Unknown',
+    nav, navChange:0, units, investedValue:nav*units,
+    benchmark:bench||'Nifty 50 TRI', rating:3,
+    perf:null, benchHistory:null, holdings:[], sectors:[],
+  };
+
+  // Add a welcome alert
+  alerts.unshift({id:Date.now()+1,type:'manager',fund:name,msg:`"${name}" added to your portfolio. Start tracking by checking holdings and sector data.`,severity:'low',time:'Just now',read:false});
+
+  funds.push(newFund);
+  save();
+  closeModal();
+  ['f-name','f-amc','f-nav','f-units','f-manager','f-bench'].forEach(id=>document.getElementById(id).value='');
+  document.getElementById('f-cat').value='';
+
+  activeView='overview'; render();
+}
+
+// ═══════════════════════════════════════════════════════════════
+// AI CHAT
+// ═══════════════════════════════════════════════════════════════
+function toggleAI(){
+  aiOpen=!aiOpen;
+  document.getElementById('ai-panel').classList.toggle('open',aiOpen);
+  if(aiOpen) document.getElementById('ai-input').focus();
+}
+
+async function sendAI(){
+  const input=document.getElementById('ai-input');
+  const text=input.value.trim();
+  if(!text) return;
+  input.value='';
+
+  appendMsg(text,'user');
+
+  const portfolioSummary=funds.map(f=>`${f.name} (${f.category}, NAV ₹${f.nav}, Units: ${f.units}, Manager: ${f.manager})`).join('; ');
+  const systemPrompt=`You are an expert Indian mutual fund analyst and personal portfolio advisor. The user's portfolio contains: ${portfolioSummary||'No funds added yet.'}. Recent alerts: ${alerts.slice(0,3).map(a=>a.msg).join('; ')||'None'}. Answer concisely with actionable insights. Use Indian investment context (SEBI, AMFI, SIP, XIRR, NAV, etc.). Keep responses under 200 words. Format clearly.`;
+
+  const allMsgs=Array.from(document.querySelectorAll('.msg')).map(m=>({
+    role:m.classList.contains('user')?'user':'assistant',
+    content:m.textContent
+  })).slice(-10);
+
+  const typingId='typing-'+Date.now();
+  const msgs=document.getElementById('ai-messages');
+  msgs.innerHTML+=`<div class="msg bot" id="${typingId}" style="opacity:0.6">Analysing<span id="dots">...</span></div>`;
+  msgs.scrollTop=msgs.scrollHeight;
+  let dot=0; const dotInt=setInterval(()=>{const d=document.getElementById('dots');if(d)d.textContent='.'.repeat((++dot%3)+1);},400);
+
+  try{
+    const res=await fetch('https://api.anthropic.com/v1/messages',{
+      method:'POST',
+      headers:{'Content-Type':'application/json'},
+      body:JSON.stringify({
+        model:'claude-sonnet-4-20250514',
+        max_tokens:1000,
+        system:systemPrompt,
+        messages:allMsgs
+      })
+    });
+    clearInterval(dotInt);
+    const data=await res.json();
+    const reply=data.content?.find(c=>c.type==='text')?.text||'Sorry, I could not process that.';
+    document.getElementById(typingId)?.remove();
+    appendMsg(reply,'bot');
+  }catch(e){
+    clearInterval(dotInt);
+    document.getElementById(typingId)?.remove();
+    appendMsg('Connection error. Please check your internet and try again.','bot');
+  }
+}
+
+function appendMsg(text,role){
+  const msgs=document.getElementById('ai-messages');
+  const div=document.createElement('div');
+  div.className='msg '+role;
+  div.textContent=text;
+  msgs.appendChild(div);
+  msgs.scrollTop=msgs.scrollHeight;
+}
+
+// ─── Boot ─────────────────────────────────────────────────────
+render();
+</script>
+</body>
+</html>
